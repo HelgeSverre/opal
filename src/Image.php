@@ -273,16 +273,9 @@ final readonly class Image
                 $options['linear'] = true;
             }
 
-            // NOTE: we deliberately avoid `VipsImage::thumbnail($filename, ...)`.
-            //
-            // libvips' file-based thumbnail opens the source with *sequential*
-            // access. On libvips >= 8.16 the JPEG loader then forces the whole
-            // image into memory for Ultra-HDR gain-map detection on every internal
-            // open, which defeats shrink-on-load. For a 6000x4000 JPEG this makes
-            // the file-based path ~13x slower than necessary (and ~40x slower for
-            // PNG). Loading the image first (the default random-access path) and
-            // thumbnailing the in-memory image avoids that slow path while
-            // producing an equivalent thumbnail.
+            // Avoid VipsImage::thumbnail(): on libvips >= 8.16 its sequential
+            // file access defeats shrink-on-load for JPEG/PNG, making it far
+            // slower than loading first and thumbnailing in-memory.
             $loaded = VipsImage::newFromFile($filename);
 
             return new self($loaded->thumbnail_image($width, $options));
